@@ -1,0 +1,103 @@
+@app.put("/books/{book_id}", response_model=BookResponseSchema)
+def update_book(
+    book_id: int,
+    updates: BookUpdateSchema,
+    db: Session = Depends(get_db),
+    current_user: Librarian = Depends(get_current_user),
+):
+    """UPDATE: edits only the fields the client actually sent."""
+
+    book = db.query(Book).filter(Book.id == book_id).first()
+    if book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    # exclude_unset=True means "only give me fields the client provided",
+    # so we don't accidentally overwrite fields with None.
+    update_data = updates.dict(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(book, field, value)
+
+    # keep is_available in sync with available_copies
+    book.is_available = book.available_copies > 0
+
+    db.commit()
+    db.refresh(book)
+
+    return book
+
+
+@app.delete("/books/{book_id}")
+def delete_book(
+    book_id: int,
+    db: Session = Depends(get_db),
+    current_user: Librarian = Depends(get_current_user),
+):
+    """DELETE: removes a book from the library records."""
+
+    book = db.query(Book).filter(Book.id == book_id).first()
+    if book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+
+    db.delete(book)
+    db.commit()
+
+    return {"message": f"Book '{book.title}' deleted successfully"}
+
+
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Environment Variables
+.env
+.env.*
+
+# Logs
+*.log
+
+# Build Files
+build/
+dist/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Pytest
+.pytest_cache/
+
+# Coverage Reports
+.coverage
+htmlcov/
+
+# Temporary Files
+*.tmp
+*.temp
+
+# Git
+*.orig
